@@ -1,0 +1,17 @@
+out/*.tif
+out/nyungwe_osm.json
+out/rwa_sectors.geojson
+__pycache__/
+.venv/
+
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+DESIGN.md
+.claude/
+.opencode/
+.codex/
+.gemini/
+.agents/
+.mcp.json
+.playwright-mcp/
