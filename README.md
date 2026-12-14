@@ -1,63 +1,37 @@
 # nyungwe-elephants
 
-Satellite maps of Nyungwe National Park, Rwanda, made to support field research on whether elephants could return to the park. Elephants were lost from Nyungwe in 1999. This repo builds the remote sensing side only. The field data, the plant plots and the interviews belong to the researcher.
+Satellite maps of Nyungwe National Park in Rwanda. The point is to help with research on bringing elephants back to the park (the last one was killed in 1999). It only uses free data, and the field side of things belongs to Daniel Niyonsaba, whose work this builds on.
 
-Everything here uses free, open data, and every result can be rebuilt from the scripts.
+## What we found so far
 
-## What it produces
+- The park itself is in good shape: 94% tree cover, and only 1.7% of the 2000 forest lost by 2024.
+- The 5 km around it lost about 16%. Looking at the map, most of that is on the east side where farms run up to the forest (eyeballed, not measured).
+- Ruheru, Buruhukiro, Gatare, Nkomane and Kitabi have the most cropland within 2 km of the edge. Ruheru and Gatare weren't in the 2023 survey.
+- There are about 300 open patches inside the park (grass, shrub, swamp). The biggest is around 414 ha in the west.
+- About 100 ha of forest in the north was lost in 2020 and looks burned. The burn index dropped 0.17 there and stayed flat in the forest around it. Part of it is now a 58 ha open patch.
 
-| Output | What it shows |
-|---|---|
-| `out/landcover_stats.json` | Land cover share and yearly tree cover loss, inside the park and in a 5 km ring around it |
-| `out/map_landcover.png`, `out/map_loss.png`, `out/chart_loss.png` | The same as maps and a yearly chart |
-| `out/edge_sectors_2km.csv`, `out/map_edge_sectors.png` | Cropland, grass and shrub, built-up land and tree loss within 2 km of the park edge, per administrative sector, ranked by cropland |
-| `out/open_patches.csv`, `out/map_open_patches.png` | Non-forest patches of 2 ha or more inside the park: candidate swamps, clearings and burn scars |
-| `out/fire_check_2020.json`, `out/fire_check_2020.png` | Sentinel-2 burn index change over the largest 2020 loss cluster inside the park |
-| `out/worldcover_2021.tif`, `out/hansen_lossyear.tif` | The raster layers clipped to the study area, ready to open in QGIS (not committed, rebuilt by the scripts) |
+## What it can't tell you
 
-## First results
+Global land cover finds almost no swamp in the park, but Daniel's 2020 Rufford field plots found about 11%. Sentinel-2 moisture and water indices didn't pick the swamps out either (`water.py`), so that probably needs radar. To map his habitat types properly we need his plot locations to train on. Hansen also counts fire and plantation harvest as forest loss, and the 5 km ring crosses into Burundi in the south. None of it sees animals.
 
-- The park is 1,029 km2 and 94% tree cover (WorldCover 2021). About 1,756 ha of tree cover was lost inside it from 2001 to 2024, 1.7% of the 2000 forest.
-- The 5 km ring lost about 11,665 ha over the same period, 16% of its 2000 tree cover. On the loss map it clusters along the eastern edge, where cropland meets the forest (a visual read, not a computed split).
-- Within 2 km of the edge, Ruheru (487 ha), Buruhukiro, Gatare, Nkomane and Kitabi have the most cropland. Ruheru and Gatare are not among the sectors surveyed in Niyonsaba and Ndokoye (2023).
-- 305 open patches of 2 ha or more cover about 3,859 ha inside the park. The largest (patch 1) is about 414 ha of grass with some wetland in the west, near -2.476, 29.144.
-- Open patch 12, about 58 ha of shrub and grass near -2.417, 29.301, sits on the largest 2020 Hansen loss cluster inside the park (picked by hand from a cluster count; `fire_check.py` defaults to -2.42, 29.29). Its burn index (NBR) dropped by a median 0.17 to 0.19 between the 2019 and 2021 dry seasons (the value shifts with which cloud-free scenes load), against 0.00 in the forest around it, and the patches have sharp burn-like edges. That fits a fire in 2020. It is not confirmed on the ground.
+## Files
 
-## Limits
+Results are in `out/`: maps (`map_*.png`), tables (`edge_sectors_2km.csv`, `open_patches.csv`), the fire check, a GeoPackage for QGIS (`nyungwe.gpkg`) and a short PDF brief. The rasters are too big for git, so they're attached to the release.
 
-- WorldCover puts wetland at under 0.1% of the park (`landcover_stats.json`), while the 2020 Rufford field plots found about 11% swamp in the former elephant areas. Global land cover does not separate the habitat classes used in the field (tall or short, open or closed forest, clearings, swamp). A local classifier trained on field plots is the fix.
-- Hansen counts any canopy removal as loss, including fire and plantation harvest, so loss outside the park is not all natural forest.
-- The southern part of the 5 km ring crosses into Burundi (Kibira National Park). The sector table covers Rwanda only.
-- Sector boundaries are geoBoundaries ADM3 (2012). Names repeat across districts, so rows are keyed by `shape_id`.
-- None of this sees animals, snares or the understorey. It supports field work, it does not replace it.
+## Running it
 
-## Run it
-
-Needs [uv](https://docs.astral.sh/uv/) and an internet connection. Rasters are read in windows straight from the open buckets, so nothing large is downloaded in full.
+You need [uv](https://docs.astral.sh/uv/). The rasters are read straight from the open buckets, so a slow connection makes this slow.
 
 ```bash
 scripts/fetch.sh
-cd scripts
-export GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_HTTP_TIMEOUT=60 GDAL_HTTP_MAX_RETRY=4
-uv run --no-project --with rasterio --with shapely --with pyproj --with numpy --with scipy python landcover.py
-uv run --no-project --with rasterio --with shapely --with pyproj --with numpy python edge_sectors.py
-uv run --no-project --with rasterio --with shapely --with pyproj --with numpy --with scipy python open_patches.py
-uv run --no-project --with rasterio --with shapely --with pyproj --with numpy --with matplotlib python maps.py
-uv run --no-project --with rasterio --with shapely --with pyproj --with numpy --with matplotlib --with pystac-client python fire_check.py
+export GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_HTTP_TIMEOUT=60
+for s in landcover edge_sectors open_patches maps fire_check water patch_wetness export_gpkg brief; do
+  uv run python scripts/$s.py
+done
 ```
 
-`fire_check.py` takes optional `lat lon year` arguments to check any other loss cluster.
+## Data
 
-## Data sources
-
-- Park boundary: OpenStreetMap relation 1707121, via the Overpass API.
-- Sectors: geoBoundaries, Rwanda ADM3.
-- Land cover: ESA WorldCover 10 m 2021 v200.
-- Tree cover loss: Hansen et al., Global Forest Change 2000 to 2024, v1.12.
-- Imagery: Sentinel-2 L2A from the Element 84 Earth Search STAC catalogue.
-
-## References
+OpenStreetMap (park boundary), geoBoundaries (sectors), ESA WorldCover 2021, Hansen Global Forest Change v1.12, Sentinel-2 L2A from Earth Search.
 
 Niyonsaba, D., & Ndokoye, P. (2023). Analysis of human-driven extinction of elephants in Nyungwe national park, Rwanda. *Journal of Wildlife and Biodiversity, 7*(4), 183-198. https://doi.org/10.5281/zenodo.7957408
-
-Niyonsaba, D. (2020). *Assessment of habitat quality in areas formerly occupied by elephants in Nyungwe National Park, Rwanda* (Final evaluation report, grant 29575-2). The Rufford Foundation.

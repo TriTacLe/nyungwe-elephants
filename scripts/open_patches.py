@@ -3,34 +3,35 @@ import csv
 import numpy as np
 from scipy import ndimage
 
-from common import OUT, load_tif, mask, park, pixel_ha
+from common import OUT, load_tif, mask, park, pixel_ha, save_tif
 
-MIN_HA = 2
+NAMES = {20: "shrub", 30: "grass", 60: "bare", 90: "wetland"}
+
 wc, tr, _ = load_tif("worldcover_2021.tif")
-px = pixel_ha(tr)
-inside = mask(park(), wc.shape, tr)
-# Non-tree land cover inside a closed forest park: clearings, swamps, grassland, burn scars.
-opening = inside & np.isin(wc, (20, 30, 60, 90))
-lab, n = ndimage.label(opening, structure=np.ones((3, 3)))
-sizes = ndimage.sum(opening, lab, range(1, n + 1))
+ha = pixel_ha(tr)
+# anything not forest inside the park: swamps, clearings, old burns
+open_land = mask(park(), wc.shape, tr) & np.isin(wc, list(NAMES))
+labels, n = ndimage.label(open_land, structure=np.ones((3, 3)))
+sizes = ndimage.sum(open_land, labels, range(1, n + 1)) * ha
 
 rows = []
-for i in np.where(sizes * px >= MIN_HA)[0]:
-    sel = lab == i + 1
-    r, c = ndimage.center_of_mass(sel)
-    x, y = tr * (c, r)
-    vals, counts = np.unique(wc[sel], return_counts=True)
-    names = {20: "shrub", 30: "grass", 60: "bare", 90: "wetland"}
-    rows.append({"patch_id": len(rows) + 1, "area_ha": round(sizes[i] * px, 1), "lat": round(y, 5), "lon": round(x, 5),
-                 "mix": " ".join(f"{names[int(v)]} {round(100 * k / counts.sum())}%" for v, k in zip(vals, counts))})
+for i in np.where(sizes >= 2)[0]:
+    blob = labels == i + 1
+    r, c = ndimage.center_of_mass(blob)
+    lon, lat = tr * (c, r)
+    vals, counts = np.unique(wc[blob], return_counts=True)
+    mix = " ".join(f"{NAMES[int(v)]} {round(100 * k / counts.sum())}%" for v, k in zip(vals, counts))
+    rows.append({"label": i + 1, "area_ha": round(sizes[i], 1), "lat": round(lat, 5), "lon": round(lon, 5), "mix": mix})
 
-rows.sort(key=lambda r: r["area_ha"], reverse=True)
-for i, r in enumerate(rows, 1):
-    r["patch_id"] = i
+rows.sort(key=lambda r: -r["area_ha"])
+# raster of patch ids so later steps can use the real patch shape
+lookup = np.zeros(n + 1, "int16")
+for pid, r in enumerate(rows, 1):
+    lookup[r.pop("label")] = pid
+save_tif("open_patches.tif", lookup[labels], tr, "EPSG:4326", nodata=0)
+rows = [{"patch_id": i, **r} for i, r in enumerate(rows, 1)]
 with open(OUT / "open_patches.csv", "w", newline="") as f:
     w = csv.DictWriter(f, fieldnames=rows[0].keys())
     w.writeheader()
     w.writerows(rows)
-print(len(rows), "patches >=", MIN_HA, "ha, total", round(sum(r["area_ha"] for r in rows)), "ha")
-for r in rows[:15]:
-    print(r)
+print(len(rows), "patches,", round(sum(r["area_ha"] for r in rows)), "ha")
