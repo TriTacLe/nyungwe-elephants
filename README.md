@@ -18,14 +18,14 @@ Everything here uses free, open data, and every result can be rebuilt from the s
 ## First results
 
 - The park is 1,029 km2 and 94% tree cover (WorldCover 2021). About 1,756 ha of tree cover was lost inside it from 2001 to 2024, 1.7% of the 2000 forest.
-- The 5 km ring lost about 11,665 ha over the same period, 16% of its 2000 tree cover. The loss sits mostly along the eastern edge, where cropland meets the forest.
-- Within 2 km of the edge, Ruheru, Buruhukiro, Gatare, Nkomane and Kitabi have the most cropland. Ruheru and Gatare were not among the sectors in the 2018 interview survey.
-- 355 open patches of 2 ha or more cover about 4,625 ha inside the park. The largest is about 485 ha of grass with some wetland in the west, near -2.476, 29.144.
-- The largest 2020 loss cluster, near -2.42, 29.30, shows up in 2021 as 68 ha of grass and shrub. Its burn index (NBR) dropped by a median 0.17 to 0.19 between the 2019 and 2021 dry seasons (the value shifts with which cloud-free scenes load), against 0.00 in the forest around it, and the patches have sharp burn-like edges. That fits a fire in 2020. It is not confirmed on the ground.
+- The 5 km ring lost about 11,665 ha over the same period, 16% of its 2000 tree cover. On the loss map it clusters along the eastern edge, where cropland meets the forest (a visual read, not a computed split).
+- Within 2 km of the edge, Ruheru (487 ha), Buruhukiro, Gatare, Nkomane and Kitabi have the most cropland. Ruheru and Gatare are not among the sectors surveyed in Niyonsaba and Ndokoye (2023).
+- 305 open patches of 2 ha or more cover about 3,859 ha inside the park. The largest (patch 1) is about 414 ha of grass with some wetland in the west, near -2.476, 29.144.
+- Open patch 12, about 58 ha of shrub and grass near -2.417, 29.301, sits on the largest 2020 Hansen loss cluster inside the park (picked by hand from a cluster count; `fire_check.py` defaults to -2.42, 29.29). Its burn index (NBR) dropped by a median 0.17 to 0.19 between the 2019 and 2021 dry seasons (the value shifts with which cloud-free scenes load), against 0.00 in the forest around it, and the patches have sharp burn-like edges. That fits a fire in 2020. It is not confirmed on the ground.
 
 ## Limits
 
-- WorldCover finds almost no wetland inside the park, while field plots found about 11% swamp. Global land cover does not separate the habitat classes used in the field (tall or short, open or closed forest, clearings, swamp). A local classifier trained on field plots is the fix.
+- WorldCover puts wetland at under 0.1% of the park (`landcover_stats.json`), while the 2020 Rufford field plots found about 11% swamp in the former elephant areas. Global land cover does not separate the habitat classes used in the field (tall or short, open or closed forest, clearings, swamp). A local classifier trained on field plots is the fix.
 - Hansen counts any canopy removal as loss, including fire and plantation harvest, so loss outside the park is not all natural forest.
 - The southern part of the 5 km ring crosses into Burundi (Kibira National Park). The sector table covers Rwanda only.
 - Sector boundaries are geoBoundaries ADM3 (2012). Names repeat across districts, so rows are keyed by `shape_id`.
@@ -38,7 +38,7 @@ Needs [uv](https://docs.astral.sh/uv/) and an internet connection. Rasters are r
 ```bash
 scripts/fetch.sh
 cd scripts
-export GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR
+export GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_HTTP_TIMEOUT=60 GDAL_HTTP_MAX_RETRY=4
 uv run --no-project --with rasterio --with shapely --with pyproj --with numpy --with scipy python landcover.py
 uv run --no-project --with rasterio --with shapely --with pyproj --with numpy python edge_sectors.py
 uv run --no-project --with rasterio --with shapely --with pyproj --with numpy --with scipy python open_patches.py
@@ -55,3 +55,9 @@ uv run --no-project --with rasterio --with shapely --with pyproj --with numpy --
 - Land cover: ESA WorldCover 10 m 2021 v200.
 - Tree cover loss: Hansen et al., Global Forest Change 2000 to 2024, v1.12.
 - Imagery: Sentinel-2 L2A from the Element 84 Earth Search STAC catalogue.
+
+## References
+
+Niyonsaba, D., & Ndokoye, P. (2023). Analysis of human-driven extinction of elephants in Nyungwe national park, Rwanda. *Journal of Wildlife and Biodiversity, 7*(4), 183-198. https://doi.org/10.5281/zenodo.7957408
+
+Niyonsaba, D. (2020). *Assessment of habitat quality in areas formerly occupied by elephants in Nyungwe National Park, Rwanda* (Final evaluation report, grant 29575-2). The Rufford Foundation.

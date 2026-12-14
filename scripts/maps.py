@@ -73,7 +73,7 @@ outline(ax, p, color="#006400", lw=2)
 outline(ax, ring(2), color="black", lw=0.6, ls="--")
 sm = plt.cm.ScalarMappable(cmap=cmap, norm=plt.Normalize(0, vmax))
 fig.colorbar(sm, ax=ax, shrink=0.6, label="Cropland within 2 km of the park edge (ha)")
-ax.set_title("Farm contact with the forest edge, by sector", fontsize=13)
+ax.set_title("Sectors coloured by cropland within 2 km of the park edge", fontsize=13)
 ax.set_aspect("equal")
 fig.savefig(OUT / "map_edge_sectors.png", dpi=120, bbox_inches="tight")
 

@@ -24,6 +24,7 @@ for name, g in zones.items():
 loss, htr, hcrs = read_window(HANSEN.format("lossyear"))
 tc, _, _ = read_window(HANSEN.format("treecover2000"))
 save_tif("hansen_lossyear.tif", loss, htr, hcrs)
+save_tif("hansen_treecover2000.tif", tc, htr, hcrs)
 ha = pixel_ha(htr)
 for name, g in zones.items():
     forest = mask(g, loss.shape, htr) & (tc >= 30)

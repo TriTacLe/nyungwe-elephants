@@ -7,6 +7,8 @@ from common import OUT, load_tif, mask, park, pixel_ha, ring, sectors, to_utm
 KM = 2
 wc, wtr, _ = load_tif("worldcover_2021.tif")
 loss, htr, _ = load_tif("hansen_lossyear.tif")
+tc, _, _ = load_tif("hansen_treecover2000.tif")
+px10 = pixel_ha(wtr)
 edge = ring(KM)
 wc_edge = mask(edge, wc.shape, wtr)
 loss_edge = mask(edge, loss.shape, htr)
@@ -22,7 +24,6 @@ for sid, name, g in sectors():
     n = m.sum()
     if n == 0:
         continue
-    px10 = 0.01
     rows.append({
         "sector": name,
         "shape_id": sid,
@@ -31,7 +32,7 @@ for sid, name, g in sectors():
         "cropland_pct": round(100 * (wc[m] == 40).mean(), 1),
         "grass_shrub_ha": round(np.isin(wc[m], (20, 30)).sum() * px10),
         "built_ha": round((wc[m] == 50).sum() * px10),
-        "tree_loss_2001_2024_ha": round(float(((loss > 0) & lm).sum() * pixel_ha(htr))),
+        "tree_loss_2001_2024_ha": round(float(((loss > 0) & (tc >= 30) & lm).sum() * pixel_ha(htr))),
         "shared_border_km": round(to_utm(g).intersection(p_utm.boundary).length / 1000, 1),
     })
 

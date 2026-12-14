@@ -29,7 +29,11 @@ def park():
     osm = json.load(open(OUT / "nyungwe_osm.json"))["elements"][0]
     lines = [LineString([(p["lon"], p["lat"]) for p in m["geometry"]])
              for m in osm["members"] if m["type"] == "way" and m.get("role") in ("outer", "")]
-    return unary_union(list(polygonize(unary_union(lines))))
+    p = unary_union(list(polygonize(unary_union(lines))))
+    # An incomplete Overpass reply leaves open rings and an empty polygon.
+    if not 900 < to_utm(p).area / 1e6 < 1200:
+        raise ValueError(f"park polygon looks wrong: {to_utm(p).area / 1e6:.0f} km2")
+    return p
 
 
 def ring(km):
