@@ -12,7 +12,7 @@ Satellite maps of Nyungwe National Park in Rwanda. The point is to help with res
 
 ## What it can't tell you
 
-Global land cover finds almost no swamp in the park, but Daniel's 2020 plots found about 11%. To map his habitat types properly we need his plot locations to train on. Hansen also counts fire and plantation harvest as forest loss, and the 5 km ring crosses into Burundi in the south. None of it sees animals.
+Global land cover finds almost no swamp in the park, but Daniel's 2020 plots found about 11%. Sentinel-2 moisture and water indices didn't pick the swamps out either (`water.py`), so that probably needs radar. To map his habitat types properly we need his plot locations to train on. Hansen also counts fire and plantation harvest as forest loss, and the 5 km ring crosses into Burundi in the south. None of it sees animals.
 
 ## Files
 
