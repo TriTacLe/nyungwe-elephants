@@ -1,0 +1,10 @@
+{
+ "lat": -2.42,
+ "lon": 29.29,
+ "year": 2020,
+ "scenes_before": 11,
+ "scenes_after": 9,
+ "dnbr_median_lost_pixels": 0.17,
+ "dnbr_median_intact_forest": 0.0,
+ "lost_pixels": 2488
+}
