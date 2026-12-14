@@ -13,7 +13,13 @@ Everything here uses free, open data, and every result can be rebuilt from the s
 | `out/edge_sectors_2km.csv`, `out/map_edge_sectors.png` | Cropland, grass and shrub, built-up land and tree loss within 2 km of the park edge, per administrative sector, ranked by cropland |
 | `out/open_patches.csv`, `out/map_open_patches.png` | Non-forest patches of 2 ha or more inside the park: candidate swamps, clearings and burn scars |
 | `out/fire_check_2020.json`, `out/fire_check_2020.png` | Sentinel-2 burn index change over the largest 2020 loss cluster inside the park |
-| `out/worldcover_2021.tif`, `out/hansen_lossyear.tif` | The raster layers clipped to the study area, ready to open in QGIS (not committed, rebuilt by the scripts) |
+| `out/worldcover_2021.tif`, `out/hansen_lossyear.tif`, `out/hansen_treecover2000.tif` | The raster layers clipped to the study area (not committed; attached to the GitHub release) |
+| `out/nyungwe.gpkg` | All vector layers in one GeoPackage for QGIS: park, 2 and 5 km rings, edge sectors with their stats, open patches |
+| `out/brief.pdf` | A short plain-language brief of the findings, built from the outputs above |
+
+## Open it in QGIS
+
+Download `nyungwe.gpkg` and the GeoTIFFs from the latest release, then drag them into QGIS. The WorldCover raster carries its own colour table, so the classes show in their usual colours.
 
 ## First results
 
@@ -44,6 +50,13 @@ uv run --no-project --with rasterio --with shapely --with pyproj --with numpy py
 uv run --no-project --with rasterio --with shapely --with pyproj --with numpy --with scipy python open_patches.py
 uv run --no-project --with rasterio --with shapely --with pyproj --with numpy --with matplotlib python maps.py
 uv run --no-project --with rasterio --with shapely --with pyproj --with numpy --with matplotlib --with pystac-client python fire_check.py
+```
+
+Then the QGIS package and the brief:
+
+```bash
+uv run --no-project --with geopandas --with pyogrio --with rasterio --with shapely --with pyproj --with numpy python export_gpkg.py
+uv run --no-project --with weasyprint --with rasterio --with shapely --with pyproj --with numpy python brief.py
 ```
 
 `fire_check.py` takes optional `lat lon year` arguments to check any other loss cluster.
