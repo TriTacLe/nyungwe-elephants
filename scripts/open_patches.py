@@ -3,7 +3,7 @@ import csv
 import numpy as np
 from scipy import ndimage
 
-from common import OUT, load_tif, mask, park, pixel_ha
+from common import OUT, load_tif, mask, park, pixel_ha, save_tif
 
 NAMES = {20: "shrub", 30: "grass", 60: "bare", 90: "wetland"}
 
@@ -21,9 +21,14 @@ for i in np.where(sizes >= 2)[0]:
     lon, lat = tr * (c, r)
     vals, counts = np.unique(wc[blob], return_counts=True)
     mix = " ".join(f"{NAMES[int(v)]} {round(100 * k / counts.sum())}%" for v, k in zip(vals, counts))
-    rows.append({"area_ha": round(sizes[i], 1), "lat": round(lat, 5), "lon": round(lon, 5), "mix": mix})
+    rows.append({"label": i + 1, "area_ha": round(sizes[i], 1), "lat": round(lat, 5), "lon": round(lon, 5), "mix": mix})
 
 rows.sort(key=lambda r: -r["area_ha"])
+# raster of patch ids so later steps can use the real patch shape
+lookup = np.zeros(n + 1, "int16")
+for pid, r in enumerate(rows, 1):
+    lookup[r.pop("label")] = pid
+save_tif("open_patches.tif", lookup[labels], tr, "EPSG:4326", nodata=0)
 rows = [{"patch_id": i, **r} for i, r in enumerate(rows, 1)]
 with open(OUT / "open_patches.csv", "w", newline="") as f:
     w = csv.DictWriter(f, fieldnames=rows[0].keys())

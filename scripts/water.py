@@ -1,4 +1,3 @@
-import csv
 import sys
 
 import numpy as np
@@ -10,7 +9,7 @@ from rasterio.transform import from_bounds as grid_from_bounds
 from rasterio.warp import reproject, transform_bounds
 from rasterio.windows import Window, from_bounds
 
-from common import OUT, bounds, load_tif, mask, park, save_tif
+from common import bounds, mask, park, save_tif
 
 # 2021 dry season, last clear one before the 2022 S2 offset change
 START, END = "2021-06-01", "2021-08-31"
@@ -70,33 +69,3 @@ save_tif("s2_ndmi_2021dry.tif", ndmi.astype("float32"), grid, "EPSG:4326", nodat
 save_tif("s2_mndwi_2021dry.tif", mndwi.astype("float32"), grid, "EPSG:4326", nodata=np.nan)
 inside = mask(park(), ndmi.shape, grid)
 print("cloud free inside park:", round(float(np.isfinite(ndmi[inside]).mean()), 2))
-
-# compare each patch with closed forest so the numbers mean something
-wc, wtr, _ = load_tif("worldcover_2021.tif")
-trees = np.zeros((h, w), "float32")
-reproject((wc == 10).astype("float32"), trees, src_transform=wtr, src_crs="EPSG:4326", dst_transform=grid,
-          dst_crs="EPSG:4326", resampling=Resampling.average)
-forest_ndmi = np.nanmedian(ndmi[inside & (trees > 0.9)])
-
-
-def around(arr, row, col):
-    cells = arr[max(row - 2, 0):row + 3, max(col - 2, 0):col + 3]
-    return round(float(np.nanmedian(cells)), 3) if np.isfinite(cells).any() else ""
-
-
-patches = list(csv.DictReader(open(OUT / "open_patches.csv")))
-for p in patches:
-    col, row = (int(v) for v in ~grid * (float(p["lon"]), float(p["lat"])))
-    p["ndmi_2021dry"] = around(ndmi, row, col)
-    p["mndwi_2021dry"] = around(mndwi, row, col)
-    p["ndmi_minus_forest"] = round(p["ndmi_2021dry"] - forest_ndmi, 3) if p["ndmi_2021dry"] != "" else ""
-
-with open(OUT / "open_patches_wetness.csv", "w", newline="") as f:
-    out = csv.DictWriter(f, fieldnames=patches[0].keys())
-    out.writeheader()
-    out.writerows(patches)
-
-print("forest NDMI", round(float(forest_ndmi), 3))
-scored = [p for p in patches if p["ndmi_minus_forest"] != ""]
-for p in sorted(scored, key=lambda p: -p["ndmi_minus_forest"])[:10]:
-    print(p["patch_id"], p["area_ha"], "ha", p["lat"], p["lon"], p["mix"], "ndmi vs forest", p["ndmi_minus_forest"])

@@ -5,14 +5,14 @@ Satellite maps of Nyungwe National Park in Rwanda. The point is to help with res
 ## What we found so far
 
 - The park itself is in good shape: 94% tree cover, and only 1.7% of the 2000 forest lost by 2024.
-- The 5 km around it lost about 16%. On the map most of that sits on the east side, where farms run up to the forest.
+- The 5 km around it lost about 16%. Looking at the map, most of that is on the east side where farms run up to the forest (eyeballed, not measured).
 - Ruheru, Buruhukiro, Gatare, Nkomane and Kitabi have the most cropland within 2 km of the edge. Ruheru and Gatare weren't in the 2023 survey.
 - There are about 300 open patches inside the park (grass, shrub, swamp). The biggest is around 414 ha in the west.
-- A 58 ha patch in the north looks like it burned in 2020. The burn index dropped 0.17 there and stayed flat in the forest around it.
+- About 100 ha of forest in the north was lost in 2020 and looks burned. The burn index dropped 0.17 there and stayed flat in the forest around it. Part of it is now a 58 ha open patch.
 
 ## What it can't tell you
 
-Global land cover finds almost no swamp in the park, but Daniel's 2020 plots found about 11%. Sentinel-2 moisture and water indices didn't pick the swamps out either (`water.py`), so that probably needs radar. To map his habitat types properly we need his plot locations to train on. Hansen also counts fire and plantation harvest as forest loss, and the 5 km ring crosses into Burundi in the south. None of it sees animals.
+Global land cover finds almost no swamp in the park, but Daniel's 2020 Rufford field plots found about 11%. Sentinel-2 moisture and water indices didn't pick the swamps out either (`water.py`), so that probably needs radar. To map his habitat types properly we need his plot locations to train on. Hansen also counts fire and plantation harvest as forest loss, and the 5 km ring crosses into Burundi in the south. None of it sees animals.
 
 ## Files
 
@@ -25,7 +25,7 @@ You need [uv](https://docs.astral.sh/uv/). The rasters are read straight from th
 ```bash
 scripts/fetch.sh
 export GDAL_DISABLE_READDIR_ON_OPEN=EMPTY_DIR GDAL_HTTP_TIMEOUT=60
-for s in landcover edge_sectors open_patches maps fire_check water export_gpkg brief; do
+for s in landcover edge_sectors open_patches maps fire_check water patch_wetness export_gpkg brief; do
   uv run python scripts/$s.py
 done
 ```
