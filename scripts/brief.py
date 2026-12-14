@@ -17,7 +17,7 @@ SURVEYED = {"Bweyeye", "Nyakabuye", "Ruharambuga", "Karambi", "Rangiro", "Nkoman
 park, ring = lc["loss_park"], lc["loss_ring_5km"]
 top = sectors[:5]
 unsurveyed = [s["sector"] for s in top if s["sector"] not in SURVEYED]
-names = " and ".join([", ".join(unsurveyed[:-1]), unsurveyed[-1]] if len(unsurveyed) > 1 else unsurveyed)
+names = " and ".join(unsurveyed)
 p1 = patches[0]
 fire_patch = next(p for p in patches if abs(float(p["lat"]) - fire["lat"]) < 0.01 and abs(float(p["lon"]) - fire["lon"]) < 0.02)
 
@@ -26,13 +26,12 @@ rows = "".join(f"<tr><td>{escape(s['sector'])}</td><td>{s['cropland_ha']}</td><t
 
 wet_html = ""
 if wet_file.exists():
-    scored = sorted((p for p in patches if p.get("ndmi_minus_forest")), key=lambda p: -float(p["ndmi_minus_forest"]))
-    wet_rows = "".join(f"<tr><td>{p['patch_id']}</td><td>{p['area_ha']}</td><td>{p['lat']}, {p['lon']}</td>"
-                       f"<td>{p['ndmi_minus_forest']}</td></tr>" for p in scored[:5])
-    wet_html = f"""<h2>4. Which open patches look wettest</h2>
-<p>A dry-season 2021 moisture index (NDMI) from Sentinel-2, compared with intact forest. Higher means wetter
-than the forest around it. These are the best swamp candidates among the open patches, but only a field visit can confirm them.</p>
-<table><tr><th>Patch</th><th>ha</th><th>Location</th><th>Moisture vs forest</th></tr>{wet_rows}</table>"""
+    water = max(float(p["mndwi_2021dry"]) for p in patches if p["mndwi_2021dry"])
+    wet_html = f"""<h2>4. Swamps don't show up from optical images</h2>
+<p>I tried to find swamps with Sentinel-2 moisture and water indices from the 2021 dry season. No open water
+shows up in any open patch (water index never above {water:.2f}), and the patches that look moistest are dense
+shrub, not swamp. Patch 1 even reads as one of the driest. So swamps can't be told apart from dry grass this way.
+Radar (Sentinel-1) or your field points would be needed for that.</p>"""
 
 html = f"""<!doctype html><html><head><meta charset="utf-8"><style>
 @page {{ size: A4; margin: 14mm; }}

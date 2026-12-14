@@ -15,3 +15,4 @@ DESIGN.md
 .agents/
 .mcp.json
 .playwright-mcp/
+out/brief.html

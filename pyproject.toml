@@ -1,0 +1,19 @@
+[project]
+name = "nyungwe-elephants"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "geopandas",
+    "matplotlib",
+    "numpy",
+    "pyogrio",
+    "pyproj",
+    "pystac-client",
+    "rasterio",
+    "scipy",
+    "shapely>=2.1",
+    "weasyprint",
+]
+
+[tool.uv]
+package = false

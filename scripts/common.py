@@ -6,33 +6,33 @@ import rasterio
 from pyproj import Transformer
 from rasterio.features import geometry_mask
 from rasterio.windows import from_bounds
-from shapely import transform as shp_transform
+from shapely import transform
 from shapely.geometry import LineString, shape
 from shapely.ops import polygonize, unary_union
 
 OUT = Path(__file__).resolve().parent.parent / "out"
-UTM = 32735
 
-_fwd = Transformer.from_crs(4326, UTM, always_xy=True)
-_inv = Transformer.from_crs(UTM, 4326, always_xy=True)
-
-
-def to_utm(g):
-    return shp_transform(g, lambda xy: np.column_stack(_fwd.transform(xy[:, 0], xy[:, 1])))
+_fwd = Transformer.from_crs(4326, 32735, always_xy=True)
+_back = Transformer.from_crs(32735, 4326, always_xy=True)
 
 
-def to_ll(g):
-    return shp_transform(g, lambda xy: np.column_stack(_inv.transform(xy[:, 0], xy[:, 1])))
+def to_utm(geom):
+    return transform(geom, lambda xy: np.column_stack(_fwd.transform(xy[:, 0], xy[:, 1])))
+
+
+def to_ll(geom):
+    return transform(geom, lambda xy: np.column_stack(_back.transform(xy[:, 0], xy[:, 1])))
 
 
 def park():
-    osm = json.load(open(OUT / "nyungwe_osm.json"))["elements"][0]
+    rel = json.load(open(OUT / "nyungwe_osm.json"))["elements"][0]
     lines = [LineString([(p["lon"], p["lat"]) for p in m["geometry"]])
-             for m in osm["members"] if m["type"] == "way" and m.get("role") in ("outer", "")]
+             for m in rel["members"] if m["type"] == "way" and m.get("role") in ("outer", "")]
     p = unary_union(list(polygonize(unary_union(lines))))
-    # An incomplete Overpass reply leaves open rings and an empty polygon.
-    if not 900 < to_utm(p).area / 1e6 < 1200:
-        raise ValueError(f"park polygon looks wrong: {to_utm(p).area / 1e6:.0f} km2")
+    # overpass sometimes gives back half the ways, catch that here
+    km2 = to_utm(p).area / 1e6
+    if not 900 < km2 < 1200:
+        raise ValueError(f"park polygon looks off: {km2:.0f} km2")
     return p
 
 
@@ -45,11 +45,10 @@ def bounds(km=5.2):
     return to_ll(to_utm(park()).buffer(km * 1000)).bounds
 
 
-def read_window(url, bnds=None):
+def read_window(url, box=None):
     with rasterio.open(url) as src:
-        win = from_bounds(*(bnds or bounds()), transform=src.transform)
-        arr = src.read(1, window=win)
-        return arr, src.window_transform(win), src.crs
+        win = from_bounds(*(box or bounds()), transform=src.transform)
+        return src.read(1, window=win), src.window_transform(win), src.crs
 
 
 def mask(geom, shape_, tr):
@@ -68,10 +67,12 @@ def load_tif(name):
 
 
 def sectors():
-    gj = json.load(open(OUT / "rwa_sectors.geojson"))
-    # Sector names repeat across districts, so callers must key on shapeID.
-    return [(f["properties"]["shapeID"], f["properties"]["shapeName"], shape(f["geometry"])) for f in gj["features"]]
+    # names repeat across districts so use shapeID as the key
+    data = json.load(open(OUT / "rwa_sectors.geojson"))
+    return [(f["properties"]["shapeID"], f["properties"]["shapeName"], shape(f["geometry"]))
+            for f in data["features"]]
 
 
 def pixel_ha(tr, lat=-2.55):
+    # pixels are in degrees, so this only holds near the park
     return abs(tr.a * 111320 * np.cos(np.radians(lat)) * tr.e * 110574) / 1e4
